@@ -1,0 +1,620 @@
+{
+  "makers": [
+    {
+      "id": "maker_karimov_demo",
+      "fullName": "Dilshod Karimov",
+      "workshopName": "Usta Karimov Atelier",
+      "phone": "+998 90 123 45 67",
+      "showPhonePublicly": true,
+      "email": "karimov@woodcraft-demo.uz",
+      "country": "Uzbekistan",
+      "city": "Tashkent",
+      "address": "Chilonzor 9, Workshop 14, Tashkent",
+      "avatarUrl": "/src/assets/images/maker_atelier_avatar_1795686317444.jpg",
+      "bio": "Bespoke architectural wardrobes, walnut cabinetry, and hand-carved Uzbek Girih joinery since 2012.",
+      "approved": true,
+      "suspended": false,
+      "isDemo": true,
+      "allowCustomMaterials": true,
+      "pricingRules": {
+        "configured": true,
+        "currency": "USD",
+        "baseLaborPerSqm": 38,
+        "materialRatesPerSqm": {
+          "mat_mdf_matte": 42,
+          "mat_ldsp_beech": 30,
+          "mat_natural_walnut": 95,
+          "mat_natural_oak": 88,
+          "mat_plywood_birch": 48,
+          "mat_laminated_pro": 38
+        },
+        "patternAddonPerSqm": 18,
+        "hingePrice": 9,
+        "drawerSlidePrice": 18,
+        "handlePrice": 8,
+        "ledLightPrice": 28,
+        "deliveryBaseFee": 45
+      },
+      "rating": 4.9,
+      "reviewCount": 18,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "maker_samarkand_demo",
+      "fullName": "Rustam Alimov",
+      "workshopName": "Samarkand Woodworks",
+      "phone": "+998 91 555 24 10",
+      "showPhonePublicly": true,
+      "email": "samarkand@woodcraft-demo.uz",
+      "country": "Uzbekistan",
+      "city": "Samarkand",
+      "address": "Registon Industrial Lane 7, Samarkand",
+      "avatarUrl": "/src/assets/images/maker_atelier_avatar_1795686317444.jpg",
+      "bio": "Heritage Samarkand woodworking studio crafting kitchens, carved sideboards, and solid oak dining tables.",
+      "approved": true,
+      "suspended": false,
+      "isDemo": true,
+      "allowCustomMaterials": true,
+      "pricingRules": {
+        "configured": true,
+        "currency": "UZS",
+        "baseLaborPerSqm": 440000,
+        "materialRatesPerSqm": {
+          "mat_mdf_matte": 520000,
+          "mat_ldsp_beech": 370000,
+          "mat_natural_walnut": 1180000,
+          "mat_natural_oak": 1090000,
+          "mat_plywood_birch": 590000,
+          "mat_laminated_pro": 480000
+        },
+        "patternAddonPerSqm": 220000,
+        "hingePrice": 110000,
+        "drawerSlidePrice": 210000,
+        "handlePrice": 95000,
+        "ledLightPrice": 340000,
+        "deliveryBaseFee": 500000
+      },
+      "rating": 4.8,
+      "reviewCount": 12,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "maker_nordic_demo",
+      "fullName": "Elena Voronova",
+      "workshopName": "Nordic Oak Studio",
+      "phone": "+7 701 340 88 12",
+      "showPhonePublicly": false,
+      "email": "nordic@woodcraft-demo.ru",
+      "country": "Kazakhstan",
+      "city": "Almaty",
+      "address": "Dostyk Ave 112, Atelier B",
+      "avatarUrl": "/src/assets/images/maker_atelier_avatar_1795686317444.jpg",
+      "bio": "Minimalist Scandinavian cabinetry and quote-based architectural millwork.",
+      "approved": true,
+      "suspended": false,
+      "isDemo": true,
+      "allowCustomMaterials": false,
+      "pricingRules": {
+        "configured": false,
+        "currency": "USD",
+        "baseLaborPerSqm": 0,
+        "materialRatesPerSqm": {},
+        "patternAddonPerSqm": 0,
+        "hingePrice": 0,
+        "drawerSlidePrice": 0,
+        "handlePrice": 0,
+        "ledLightPrice": 0,
+        "deliveryBaseFee": 0
+      },
+      "rating": 4.7,
+      "reviewCount": 7,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "maker_1795707115402_f1b8556d",
+      "fullName": "Javlonbek",
+      "workshopName": "Mebel",
+      "phone": "94 275 04 32",
+      "showPhonePublicly": true,
+      "email": "",
+      "country": "Uzbekistan",
+      "city": "Toshkent",
+      "address": "Toshkent",
+      "avatarUrl": "",
+      "bio": "",
+      "approved": true,
+      "suspended": false,
+      "isDemo": false,
+      "allowCustomMaterials": true,
+      "pricingRules": {
+        "configured": false,
+        "currency": "USD",
+        "baseLaborPerSqm": 35,
+        "materialRatesPerSqm": {},
+        "patternAddonPerSqm": 15,
+        "hingePrice": 8,
+        "drawerSlidePrice": 15,
+        "handlePrice": 6,
+        "ledLightPrice": 25,
+        "deliveryBaseFee": 40
+      },
+      "rating": 5,
+      "reviewCount": 0,
+      "createdAt": "2026-11-26T15:31:55.402Z"
+    }
+  ],
+  "makerCredentials": {
+    "maker_karimov_demo": {
+      "salt": "624d0a175d66e07b1b3c0c04293e579c",
+      "hash": "2a6fafeca4ac7216c93c68eaff01a4b17a0147f65da420cdba41e4a8502e2207485271fad3ae4fa784f8d5ca7178305f1c5ac291937b56befba332eb3ee76c86"
+    },
+    "maker_samarkand_demo": {
+      "salt": "624d0a175d66e07b1b3c0c04293e579c",
+      "hash": "2a6fafeca4ac7216c93c68eaff01a4b17a0147f65da420cdba41e4a8502e2207485271fad3ae4fa784f8d5ca7178305f1c5ac291937b56befba332eb3ee76c86"
+    },
+    "maker_nordic_demo": {
+      "salt": "624d0a175d66e07b1b3c0c04293e579c",
+      "hash": "2a6fafeca4ac7216c93c68eaff01a4b17a0147f65da420cdba41e4a8502e2207485271fad3ae4fa784f8d5ca7178305f1c5ac291937b56befba332eb3ee76c86"
+    },
+    "maker_1795707115402_f1b8556d": {
+      "salt": "4269e2c89e309d6aae30a092d58360c2",
+      "hash": "3fa6f54487a56c3e19ac98c3a8ba2093e9088c0a35765f03e6a2a8c59a75ae29989bd55f289d3fb8b47bcd9295ffc9843c0ea34deb67f40a42f094692f5e8f04"
+    }
+  },
+  "customers": [
+    {
+      "id": "cprof_1795707714540_f5e02a84",
+      "customerKey": "cust_1795688324673_mrhrer",
+      "fullName": "Azamatbek",
+      "phone": "94 034 75 65",
+      "country": "Uzbekistan",
+      "city": "Toshkent",
+      "address": "Toshkent",
+      "lastMakerId": "maker_karimov_demo",
+      "createdAt": "2026-11-26T15:41:54.540Z",
+      "updatedAt": "2026-11-26T15:43:59.790Z"
+    },
+    {
+      "id": "cprof_1795706982596_ecc7f2a2",
+      "customerKey": "cust_1795688324673_mrhrer",
+      "fullName": "Jasurbek",
+      "phone": "+998 94 032 75 65",
+      "country": "Uzbekistan",
+      "city": "Uychi",
+      "address": "Uychi",
+      "lastMakerId": "",
+      "createdAt": "2026-11-26T15:29:42.596Z",
+      "updatedAt": "2026-11-26T15:29:42.596Z"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod_demo_1",
+      "makerId": "maker_karimov_demo",
+      "makerName": "Usta Karimov Atelier",
+      "name": "Tashkent Fluted Walnut & Sand Wardrobe",
+      "category": "wardrobes",
+      "images": [
+        "/src/assets/images/cat_wardrobe_studio_1795686316519.jpg"
+      ],
+      "description": "Tall 5-door architectural wardrobe crafted from quarter-sawn walnut veneer and matte sand MDF with brushed brass pulls.",
+      "descriptionLang": "en",
+      "price": 1850,
+      "currency": "USD",
+      "widthCm": 240,
+      "heightCm": 230,
+      "depthCm": 62,
+      "material": "Natural Walnut & Matte MDF",
+      "color": "Walnut / Sand Beige",
+      "stock": 3,
+      "productionDays": 14,
+      "deliveryOptions": [
+        "Tashkent White-Glove Installation",
+        "Workshop Pickup"
+      ],
+      "published": true,
+      "moderated": "approved",
+      "isDemo": true,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "prod_demo_2",
+      "makerId": "maker_karimov_demo",
+      "makerName": "Usta Karimov Atelier",
+      "name": "Alabaster & Oak Minimalist Kitchen Set",
+      "category": "kitchen_furniture",
+      "images": [
+        "/src/assets/images/cat_kitchen_studio_1795686316269.jpg"
+      ],
+      "description": "Modular upper and lower kitchen cabinetry with soft-close Blum hardware, solid oak accents, and matte alabaster doors.",
+      "descriptionLang": "en",
+      "price": 3400,
+      "currency": "USD",
+      "widthCm": 320,
+      "heightCm": 225,
+      "depthCm": 60,
+      "material": "Natural Oak & Laminated MDF",
+      "color": "Warm Alabaster / Natural Oak",
+      "stock": 2,
+      "productionDays": 21,
+      "deliveryOptions": [
+        "Full Kitchen Installation"
+      ],
+      "published": true,
+      "moderated": "approved",
+      "isDemo": true,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "prod_demo_3",
+      "makerId": "maker_samarkand_demo",
+      "makerName": "Samarkand Woodworks",
+      "name": "Girih Carved Oak TV Sideboard",
+      "category": "tv_stands",
+      "images": [
+        "/src/assets/images/cat_sideboard_studio_1795686318152.jpg"
+      ],
+      "description": "Samarqand geometrik naqshlari bilan o'yilgan tabiiy eman yog'ochidan tayyorlangan zamonaviy TV tumba.",
+      "descriptionLang": "uz",
+      "price": 11200000,
+      "currency": "UZS",
+      "widthCm": 210,
+      "heightCm": 60,
+      "depthCm": 45,
+      "material": "Tabiiy eman (Oak)",
+      "color": "Natural Oak",
+      "stock": 4,
+      "productionDays": 10,
+      "deliveryOptions": [
+        "Samarkand & Tashkent Delivery"
+      ],
+      "published": true,
+      "moderated": "approved",
+      "isDemo": true,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "prod_demo_4",
+      "makerId": "maker_nordic_demo",
+      "makerName": "Nordic Oak Studio",
+      "name": "Showroom Built-in Wardrobe Composition",
+      "category": "wardrobes",
+      "images": [
+        "/src/assets/images/hero_workshop_craft_1795686316158.jpg"
+      ],
+      "description": "Встроенный шкаф с открытой центральной нишей, выдвижными ящиками и мягкой подсветкой полок.",
+      "descriptionLang": "ru",
+      "price": 2150,
+      "currency": "USD",
+      "widthCm": 260,
+      "heightCm": 240,
+      "depthCm": 60,
+      "material": "Орех и матовый МДФ",
+      "color": "Орех / Бежевый",
+      "stock": 1,
+      "productionDays": 18,
+      "deliveryOptions": [
+        "Delivery & Assembly"
+      ],
+      "published": true,
+      "moderated": "approved",
+      "isDemo": true,
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat_custom_1795707178219",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "code": "custom",
+      "name": {
+        "uz": "shkaf",
+        "en": "shkaf",
+        "ru": "shkaf"
+      },
+      "thicknessMm": 18,
+      "roughness": 0.58,
+      "metalness": 0.04,
+      "grainType": "wood",
+      "defaultColor": "#A67C52",
+      "pricePerSqmUsd": 55
+    },
+    {
+      "id": "mat_custom_1795707178847",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "code": "custom",
+      "name": {
+        "uz": "shkaf",
+        "en": "shkaf",
+        "ru": "shkaf"
+      },
+      "thicknessMm": 18,
+      "roughness": 0.58,
+      "metalness": 0.04,
+      "grainType": "wood",
+      "defaultColor": "#A67C52",
+      "pricePerSqmUsd": 55
+    }
+  ],
+  "patterns": [
+    {
+      "id": "pat_custom_1795707198290",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "category": "uzbek",
+      "name": {
+        "uz": "shkaf",
+        "en": "shkaf",
+        "ru": "shkaf"
+      },
+      "proceduralType": "uzbek_star",
+      "accentColor": "#B58A5A",
+      "reliefDepth": 0.03,
+      "priceAddonUsd": 24
+    },
+    {
+      "id": "pat_custom_1795707199244",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "category": "uzbek",
+      "name": {
+        "uz": "shkaf",
+        "en": "shkaf",
+        "ru": "shkaf"
+      },
+      "proceduralType": "uzbek_star",
+      "accentColor": "#B58A5A",
+      "reliefDepth": 0.03,
+      "priceAddonUsd": 24
+    },
+    {
+      "id": "pat_custom_1795707220917",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "category": "uzbek",
+      "name": {
+        "uz": "gulli",
+        "en": "gulli",
+        "ru": "gulli"
+      },
+      "proceduralType": "uzbek_star",
+      "accentColor": "#B58A5A",
+      "reliefDepth": 0.03,
+      "priceAddonUsd": 24
+    }
+  ],
+  "customDesigns": [],
+  "orders": [
+    {
+      "id": "ord_1795707807718_17c4837c",
+      "orderNumber": "WC-20261126-2204",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "makerName": "Mebel",
+      "makerPhone": "94 275 04 32",
+      "customerKey": "cust_1795688324673_mrhrer",
+      "customerFullName": "Azamatbek",
+      "customerPhone": "94 034 75 65",
+      "customerCountry": "Uzbekistan",
+      "customerCity": "Toshkent",
+      "customerAddress": "Toshkent",
+      "instructions": "",
+      "status": "new",
+      "items": [
+        {
+          "id": "oi_1795707807718_0",
+          "orderId": "ord_1795707807718_17c4837c",
+          "type": "custom",
+          "title": "Maxsus Oshxona mebellari",
+          "imageUrl": "/api/uploads/img_1795707807719_2317c7d8e883.png",
+          "quantity": 1,
+          "unitPrice": 0,
+          "priceConfigured": false,
+          "currency": "USD",
+          "config": {
+            "category": "kitchen",
+            "widthCm": 220,
+            "heightCm": 90,
+            "depthCm": 60,
+            "panelThicknessMm": 18,
+            "compartments": 4,
+            "doors": 3,
+            "doorStyle": "hinged",
+            "doorsOpen": false,
+            "hasTopCompartment": false,
+            "topCompartmentHeightCm": 35,
+            "shelvesCount": 1,
+            "drawersCount": 3,
+            "drawerPlacement": "left",
+            "hangingRod": false,
+            "materials": {
+              "body": "mat_laminated_pro",
+              "doors": "mat_mdf_matte",
+              "drawers": "mat_mdf_matte",
+              "shelves": "mat_ldsp_beech",
+              "accent": "mat_natural_oak"
+            },
+            "colors": {
+              "body": "#E8E3D9",
+              "doors": "#D8C3A5",
+              "drawers": "#D8C3A5",
+              "shelves": "#F3EFE6",
+              "accent": "#B58A5A"
+            },
+            "pattern": {
+              "patternId": "pat_marble_vein",
+              "applyToDoors": false,
+              "applyToDrawers": false,
+              "applyToSides": false,
+              "applyToAccent": true
+            },
+            "hardware": {
+              "handleStyle": "profile",
+              "handleColor": "#C5A059",
+              "legStyle": "plinth",
+              "hingeType": "soft_close",
+              "ledLighting": false
+            }
+          },
+          "specsSummary": {
+            "dimensions": "220 × 90 × 60 cm (18mm)",
+            "material": "Laminatsiyalangan panel / Matoviy MDF",
+            "color": "#E8E3D9 / #D8C3A5",
+            "pattern": "Travertin va marmar tomiri",
+            "accessories": "Yon profil tutqich, Yaxlit taglik (sokol)"
+          }
+        }
+      ],
+      "estimatedTotal": 0,
+      "confirmedPrice": null,
+      "currency": "USD",
+      "quotationNote": "",
+      "createdAt": "2026-11-26T15:43:27.719Z",
+      "updatedAt": "2026-11-26T15:43:27.719Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif_1795707807719",
+      "makerId": "maker_1795707115402_f1b8556d",
+      "orderId": "ord_1795707807718_17c4837c",
+      "orderNumber": "WC-20261126-2204",
+      "title": "New Order WC-20261126-2204",
+      "message": "Azamatbek (Toshkent) submitted 1 item(s).",
+      "read": false,
+      "createdAt": "2026-11-26T15:43:27.719Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev_demo_1",
+      "makerId": "maker_karimov_demo",
+      "customerName": "Azizbek T.",
+      "rating": 5,
+      "comment": "Ordered a 240cm wardrobe from the 3D configurator — arrived matching our exact measurements.",
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    },
+    {
+      "id": "rev_demo_2",
+      "makerId": "maker_samarkand_demo",
+      "customerName": "Madina K.",
+      "rating": 5,
+      "comment": "Samarqand naqshli tumba sifati juda yuqori!",
+      "createdAt": "2026-11-26T14:35:48.801Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "wardrobes",
+      "enabled": true
+    },
+    {
+      "id": "kitchen_furniture",
+      "enabled": true
+    },
+    {
+      "id": "bedroom_furniture",
+      "enabled": true
+    },
+    {
+      "id": "beds",
+      "enabled": true
+    },
+    {
+      "id": "tables",
+      "enabled": true
+    },
+    {
+      "id": "chairs",
+      "enabled": true
+    },
+    {
+      "id": "sofas",
+      "enabled": true
+    },
+    {
+      "id": "tv_stands",
+      "enabled": true
+    },
+    {
+      "id": "office_furniture",
+      "enabled": true
+    },
+    {
+      "id": "shelves",
+      "enabled": true
+    },
+    {
+      "id": "custom_furniture",
+      "enabled": true
+    },
+    {
+      "id": "nightstands",
+      "enabled": true
+    },
+    {
+      "id": "dressers",
+      "enabled": true
+    },
+    {
+      "id": "desks",
+      "enabled": true
+    },
+    {
+      "id": "coffee_tables",
+      "enabled": true
+    },
+    {
+      "id": "vanities",
+      "enabled": true
+    },
+    {
+      "id": "shoe_cabinets",
+      "enabled": true
+    },
+    {
+      "id": "hallway_racks",
+      "enabled": true
+    },
+    {
+      "id": "vitrines",
+      "enabled": true
+    },
+    {
+      "id": "sideboards",
+      "enabled": true
+    },
+    {
+      "id": "kitchen_islands",
+      "enabled": true
+    },
+    {
+      "id": "bar_counters",
+      "enabled": true
+    },
+    {
+      "id": "benches",
+      "enabled": true
+    },
+    {
+      "id": "kids_furniture",
+      "enabled": true
+    },
+    {
+      "id": "armchairs",
+      "enabled": true
+    },
+    {
+      "id": "wine_racks",
+      "enabled": true
+    },
+    {
+      "id": "other",
+      "enabled": true
+    }
+  ],
+  "adminCredential": null,
+  "settings": {
+    "platformName": "WOODCRAFT",
+    "defaultCurrency": "USD",
+    "requireMakerApproval": false,
+    "allowCustomMaterialRequests": true
+  },
+  "sessions": {}
+}
