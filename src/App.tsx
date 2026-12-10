@@ -69,6 +69,7 @@ function WoodcraftShell() {
   const [loggedInMaker, setLoggedInMaker] = useState<Maker | null>(null);
   const [loggedInCustomer, setLoggedInCustomer] = useState<CustomerProfile | null>(null);
   const [authFallbackMode, setAuthFallbackMode] = useState<'register' | 'login'>('register');
+  const [makerAuthPrefill, setMakerAuthPrefill] = useState('');
   const [cookieBlockedHint, setCookieBlockedHint] = useState(false);
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [pendingCartItem, setPendingCartItem] = useState<CartItem | null>(null);
@@ -350,7 +351,15 @@ function WoodcraftShell() {
         )}
 
         {route === 'customer_search' && (
-          <CustomerSearchPage onSelectMaker={handleOpenStorefrontForMaker} />
+          <CustomerSearchPage
+            onSelectMaker={handleOpenStorefrontForMaker}
+            onOpenMakerAuth={(prefill) => {
+              setMakerAuthPrefill(prefill || '');
+              setAuthFallbackMode('register');
+              setCookieBlockedHint(false);
+              navigate(loggedInMaker ? 'maker_dashboard' : 'maker_auth');
+            }}
+          />
         )}
 
         {route === 'storefront' && selectedMaker && (
@@ -426,17 +435,20 @@ function WoodcraftShell() {
 
         {route === 'maker_auth' && (
           <MakerAuthPage
-            key={`mauth_${authFallbackMode}`}
+            key={`mauth_${authFallbackMode}_${makerAuthPrefill}`}
             defaultMode={authFallbackMode}
             cookieBlockedHint={cookieBlockedHint}
+            initialWorkshopOrName={makerAuthPrefill}
             onBack={() => {
               if (!loggedInMaker) setSavedUiRole(null);
+              setMakerAuthPrefill('');
               setCookieBlockedHint(false);
               navigate('welcome');
             }}
             onSuccess={(maker) => {
               setLoggedInMaker(maker);
               setLoggedInCustomer(null);
+              setMakerAuthPrefill('');
               setSavedUiRole('maker');
               setCookieBlockedHint(false);
               setRoute('maker_dashboard');

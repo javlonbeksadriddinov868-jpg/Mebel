@@ -23,8 +23,24 @@ const SIGNING_SECRET =
 
 interface SessionRecord {
   sub: string;
-  role: 'maker' | 'customer' | 'admin';
+  role: 'maker' | 'customer' | 'admin' | 'maker_gate';
   exp: number;
+  createdAt: string;
+}
+
+interface ActivityLogEntry {
+  id: string;
+  type:
+    | 'maker_registered'
+    | 'maker_login'
+    | 'product_created'
+    | 'design_saved'
+    | 'order_placed'
+    | 'order_updated'
+    | 'review_posted'
+    | 'storefront_viewed';
+  actor: string;
+  detail: string;
   createdAt: string;
 }
 
@@ -41,6 +57,8 @@ interface StoreSchema {
   reviews: any[];
   categories: { id: string; enabled: boolean }[];
   adminCredential: { salt: string; hash: string } | null;
+  makerGateCredential?: { salt: string; hash: string } | null;
+  activityLogs?: ActivityLogEntry[];
   sessions: Record<string, SessionRecord>;
   settings: {
     platformName: string;
@@ -63,7 +81,46 @@ function verifyPassword(password: string, cred: { salt: string; hash: string }):
   return crypto.timingSafeEqual(derived, target);
 }
 
-type SessionRole = 'maker' | 'customer' | 'admin';
+const CYR_TO_LAT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh',
+  ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h',
+};
+
+function normalizeSearchText(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  let s = input.trim().toLowerCase();
+  s = s.replace(/['ʻʼ’`ʹ]/g, '');
+  let out = '';
+  for (const ch of s) {
+    out += CYR_TO_LAT[ch] ?? ch;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function digitsOnly(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  return input.replace(/\D+/g, '');
+}
+
+function phonesMatch(a: unknown, b: unknown): boolean {
+  const da = digitsOnly(a);
+  const db = digitsOnly(b);
+  if (!da || !db) return false;
+  if (da === db) return true;
+  // Match local 9-digit numbers across +998 / 998 / 90... formats
+  return da.length >= 9 && db.length >= 9 && da.slice(-9) === db.slice(-9);
+}
+
+function isValidEmail(input: unknown): boolean {
+  if (typeof input !== 'string') return false;
+  const trimmed = input.trim();
+  return trimmed.length >= 5 && trimmed.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+type SessionRole = 'maker' | 'customer' | 'admin' | 'maker_gate';
 
 function hashSessionToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -92,6 +149,7 @@ function verifyStatelessToken(token: string): { sub: string; role: SessionRole; 
 }
 
 const COOKIE_MAKER = 'wc_maker_session';
+const COOKIE_MAKER_GATE = 'wc_maker_gate';
 const COOKIE_CUSTOMER = 'wc_customer_session';
 const COOKIE_ADMIN = 'wc_admin_session';
 
@@ -444,6 +502,8 @@ function createInitialSeed(): StoreSchema {
     ],
     categories: DEFAULT_READY_MADE_CATEGORIES.map((c) => ({ ...c })),
     adminCredential: null,
+    makerGateCredential: null,
+    activityLogs: [],
     sessions: {},
     settings: {
       platformName: 'WOODCRAFT',
@@ -474,6 +534,14 @@ function loadStore(): StoreSchema {
       parsed.sessions = {};
       mutated = true;
     }
+    if (!Array.isArray(parsed.activityLogs)) {
+      parsed.activityLogs = [];
+      mutated = true;
+    }
+    if (parsed.makerGateCredential === undefined) {
+      parsed.makerGateCredential = null;
+      mutated = true;
+    }
     const existingIds = new Set((parsed.categories || []).map((c) => c.id));
     const missing = DEFAULT_READY_MADE_CATEGORIES.filter((c) => !existingIds.has(c.id));
     if (missing.length > 0) {
@@ -495,7 +563,29 @@ let store: StoreSchema = loadStore();
 
 function saveStore() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(DB_FILE, JSON.stringify(store, null, 2));
+  const tmpFile = `${DB_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(store, null, 2));
+  fs.renameSync(tmpFile, DB_FILE);
+}
+
+function recordActivity(
+  type: ActivityLogEntry['type'],
+  actor: string,
+  detail: string
+) {
+  if (!Array.isArray(store.activityLogs)) {
+    store.activityLogs = [];
+  }
+  store.activityLogs.unshift({
+    id: `act_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    type,
+    actor: String(actor || 'User').slice(0, 120),
+    detail: String(detail || '').slice(0, 260),
+    createdAt: new Date().toISOString(),
+  });
+  if (store.activityLogs.length > 250) {
+    store.activityLogs.length = 250;
+  }
 }
 
 function issueSessionToken(sub: string, role: SessionRole, ttlMs: number): string {
@@ -551,6 +641,15 @@ function extractRoleAuth(req: Request, role: SessionRole, cookieName: string) {
       return { parsed, usedCookie: false };
     }
   }
+  if (role === 'maker_gate') {
+    const gateHeader = req.headers['x-maker-gate'];
+    if (typeof gateHeader === 'string' && gateHeader.trim()) {
+      const parsed = verifyToken(gateHeader.trim());
+      if (parsed && parsed.role === 'maker_gate') {
+        return { parsed, usedCookie: false };
+      }
+    }
+  }
   const cookies = parseCookies(req);
   if (cookies[cookieName]) {
     const parsed = verifyToken(cookies[cookieName]);
@@ -559,6 +658,22 @@ function extractRoleAuth(req: Request, role: SessionRole, cookieName: string) {
     }
   }
   return { parsed: null, usedCookie: false };
+}
+
+function isMakerGateConfigured(): boolean {
+  const envGate = process.env.MAKER_ACCESS_CODE?.trim();
+  return Boolean(envGate || store.makerGateCredential || store.adminCredential);
+}
+
+function verifyMakerGateCode(passcode: string): boolean {
+  const envGate = process.env.MAKER_ACCESS_CODE?.trim();
+  if (envGate) {
+    const a = Buffer.from(passcode);
+    const b = Buffer.from(envGate);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  const targetCred = store.makerGateCredential || store.adminCredential;
+  return Boolean(targetCred && verifyPassword(passcode, targetCred));
 }
 
 function requireMakerAuth(req: AuthedRequest, res: Response, next: NextFunction) {
@@ -619,8 +734,67 @@ async function startServer() {
     });
   });
 
-  // Maker Registration
+  // Maker Access Gate (protects Maker registration with owner passcode)
+  app.get('/api/auth/maker/gate-status', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const envGate = Boolean(process.env.MAKER_ACCESS_CODE?.trim());
+    const gateCheck = extractRoleAuth(req, 'maker_gate', COOKIE_MAKER_GATE);
+    res.json({
+      configured: isMakerGateConfigured(),
+      usesEnv: envGate,
+      unlocked: Boolean(gateCheck.parsed),
+    });
+  });
+
+  app.post('/api/auth/maker/claim-gate', (req, res) => {
+    if (isMakerGateConfigured()) {
+      res.status(409).json({ error: 'Maker access code is already configured.' });
+      return;
+    }
+    const { passcode } = req.body || {};
+    if (typeof passcode !== 'string' || passcode.trim().length < 4) {
+      res.status(400).json({ error: 'Access code must be at least 4 characters.' });
+      return;
+    }
+    store.makerGateCredential = hashPassword(passcode.trim());
+    const gateToken = issueSessionToken('maker_gate', 'maker_gate', 2 * 3600_000);
+    setSessionCookie(res, COOKIE_MAKER_GATE, gateToken, 1);
+    res.status(201).json({ gateToken });
+  });
+
+  app.post('/api/auth/maker/verify-gate', (req, res) => {
+    const { passcode } = req.body || {};
+    if (typeof passcode !== 'string' || !passcode.trim()) {
+      res.status(400).json({ error: 'Access code required.' });
+      return;
+    }
+    if (!isMakerGateConfigured()) {
+      res.status(409).json({ error: 'Maker access code is not configured yet.' });
+      return;
+    }
+    if (!verifyMakerGateCode(passcode.trim())) {
+      res.status(401).json({ error: 'Invalid maker access code.' });
+      return;
+    }
+    const gateToken = issueSessionToken('maker_gate', 'maker_gate', 2 * 3600_000);
+    setSessionCookie(res, COOKIE_MAKER_GATE, gateToken, 1);
+    res.json({ gateToken });
+  });
+
+  // Maker Registration (creates new maker OR signs into matching phone/email if password verifies)
   app.post('/api/auth/maker/register', (req, res) => {
+    if (isMakerGateConfigured()) {
+      const gateCheck = extractRoleAuth(req, 'maker_gate', COOKIE_MAKER_GATE);
+      if (!gateCheck.parsed) {
+        res.status(403).json({ error: 'Maker access code verification required.' });
+        return;
+      }
+      if (gateCheck.usedCookie && !verifyCookieCsrf(req)) {
+        res.status(403).json({ error: 'CSRF validation failed' });
+        return;
+      }
+    }
+
     const {
       fullName,
       phone,
@@ -638,32 +812,46 @@ async function startServer() {
       !fullName.trim() ||
       typeof phone !== 'string' ||
       !phone.trim() ||
+      !isValidEmail(email) ||
       typeof workshopName !== 'string' ||
       !workshopName.trim() ||
-      typeof country !== 'string' ||
-      !country.trim() ||
-      typeof city !== 'string' ||
-      !city.trim() ||
-      typeof address !== 'string' ||
-      !address.trim() ||
       typeof password !== 'string' ||
       password.length < 4
     ) {
-      res.status(400).json({ error: 'All required maker registration fields must be valid.' });
+      res.status(400).json({ error: 'All required maker registration fields including a valid Gmail address must be provided.' });
       return;
     }
 
-    const normPhone = phone.replace(/\s+/g, '').toLowerCase();
-    const normEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const normEmail = String(email).trim().toLowerCase().slice(0, 120);
+    const safeCountry = typeof country === 'string' && country.trim() ? country.trim().slice(0, 80) : 'Uzbekistan';
+    const safeCity = typeof city === 'string' ? city.trim().slice(0, 80) : '';
+    const safeAddress = typeof address === 'string' ? address.trim().slice(0, 200) : '';
 
     const duplicate = store.makers.find(
       (m) =>
-        m.phone.replace(/\s+/g, '').toLowerCase() === normPhone ||
-        (normEmail && m.email && m.email.trim().toLowerCase() === normEmail) ||
-        m.workshopName.trim().toLowerCase() === workshopName.trim().toLowerCase()
+        phonesMatch(m.phone, phone) ||
+        (m.email && m.email.trim().toLowerCase() === normEmail)
     );
     if (duplicate) {
-      res.status(409).json({ error: 'A workshop with this phone, email, or name already exists.' });
+      const cred = store.makerCredentials[duplicate.id];
+      if (cred && verifyPassword(password, cred) && !duplicate.suspended) {
+        duplicate.fullName = fullName.trim().slice(0, 120);
+        duplicate.workshopName = workshopName.trim().slice(0, 120);
+        duplicate.country = safeCountry;
+        if (safeCity) duplicate.city = safeCity;
+        if (safeAddress) duplicate.address = safeAddress;
+        duplicate.email = normEmail;
+        const savedAvatar = sanitizeImageInput(avatarDataUrl);
+        if (savedAvatar) duplicate.avatarUrl = savedAvatar;
+        saveStore();
+
+        const token = issueSessionToken(duplicate.id, 'maker', 30 * 86400_000);
+        setSessionCookie(res, COOKIE_MAKER, token, 30);
+        clearSessionCookie(res, COOKIE_CUSTOMER);
+        res.status(200).json({ token, maker: duplicate });
+        return;
+      }
+      res.status(409).json({ error: 'A workshop with this phone or email already exists.' });
       return;
     }
 
@@ -675,10 +863,10 @@ async function startServer() {
       workshopName: workshopName.trim().slice(0, 120),
       phone: phone.trim().slice(0, 40),
       showPhonePublicly: true,
-      email: normEmail.slice(0, 120),
-      country: country.trim().slice(0, 80),
-      city: city.trim().slice(0, 80),
-      address: address.trim().slice(0, 200),
+      email: normEmail,
+      country: safeCountry,
+      city: safeCity,
+      address: safeAddress,
       avatarUrl: savedAvatar,
       bio: '',
       approved: !store.settings.requireMakerApproval,
@@ -704,6 +892,11 @@ async function startServer() {
 
     store.makers.push(newMaker);
     store.makerCredentials[id] = hashPassword(password);
+    recordActivity(
+      'maker_registered',
+      newMaker.workshopName,
+      `${newMaker.fullName} (${newMaker.email})${newMaker.city ? ` · ${newMaker.city}` : ''}`
+    );
     saveStore();
 
     const token = issueSessionToken(id, 'maker', 30 * 86400_000);
@@ -712,7 +905,7 @@ async function startServer() {
     res.status(201).json({ token, maker: newMaker });
   });
 
-  // Maker Login
+  // Maker Login (supports phone, email, workshop name, or maker full name)
   app.post('/api/auth/maker/login', (req, res) => {
     const { identifier, password } = req.body || {};
     if (typeof identifier !== 'string' || typeof password !== 'string') {
@@ -720,18 +913,23 @@ async function startServer() {
       return;
     }
     const q = identifier.trim().toLowerCase();
-    const qNoSpace = identifier.replace(/\s+/g, '').toLowerCase();
-    const maker = store.makers.find(
-      (m) =>
-        m.phone.replace(/\s+/g, '').toLowerCase() === qNoSpace ||
-        (m.email && m.email.trim().toLowerCase() === q)
-    );
+    const qNorm = normalizeSearchText(identifier);
+    const candidates = store.makers.filter((m) => {
+      const mEmail = (m.email || '').trim().toLowerCase();
+      const mShop = normalizeSearchText(m.workshopName);
+      const mName = normalizeSearchText(m.fullName);
+      return (
+        phonesMatch(m.phone, identifier) ||
+        (mEmail && mEmail === q) ||
+        (qNorm && mShop === qNorm) ||
+        (qNorm && mName === qNorm)
+      );
+    });
+    const maker = candidates.find((m) => {
+      const cred = store.makerCredentials[m.id];
+      return Boolean(cred && verifyPassword(password, cred));
+    });
     if (!maker) {
-      res.status(401).json({ error: 'Invalid credentials' });
-      return;
-    }
-    const cred = store.makerCredentials[maker.id];
-    if (!cred || !verifyPassword(password, cred)) {
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
@@ -739,6 +937,7 @@ async function startServer() {
       res.status(403).json({ error: 'Workshop account is currently suspended.' });
       return;
     }
+    recordActivity('maker_login', maker.workshopName, `${maker.fullName} signed in`);
     const token = issueSessionToken(maker.id, 'maker', 30 * 86400_000);
     setSessionCookie(res, COOKIE_MAKER, token, 30);
     clearSessionCookie(res, COOKIE_CUSTOMER);
@@ -876,6 +1075,7 @@ async function startServer() {
 
   // Restore Session from HttpOnly Cookies
   app.get('/api/auth/session', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const makerCheck = extractRoleAuth(req, 'maker', COOKIE_MAKER);
     const customerCheck = extractRoleAuth(req, 'customer', COOKIE_CUSTOMER);
     const adminCheck = extractRoleAuth(req, 'admin', COOKIE_ADMIN);
@@ -920,6 +1120,8 @@ async function startServer() {
     if (scope === 'maker' || scope === 'all') {
       revokeTokenIfPresent(cookies[COOKIE_MAKER]);
       clearSessionCookie(res, COOKIE_MAKER);
+      revokeTokenIfPresent(cookies[COOKIE_MAKER_GATE]);
+      clearSessionCookie(res, COOKIE_MAKER_GATE);
     }
     if (scope === 'customer' || scope === 'all') {
       revokeTokenIfPresent(cookies[COOKIE_CUSTOMER]);
@@ -987,27 +1189,95 @@ async function startServer() {
     res.json({ token });
   });
 
-  // Strict Maker Search (Never returns unrelated makers)
+  // Maker Search (supports full name, workshop name, Gmail/email, city, address, public phone, Cyrillic/Latin)
   app.get('/api/makers/search', (req, res) => {
-    const q = String(req.query.q || '').trim().toLowerCase();
-    if (!q) {
-      res.json({ makers: [], sampleNames: store.makers.filter((m) => m.approved && !m.suspended).map((m) => m.workshopName) });
+    res.setHeader('Cache-Control', 'no-store');
+    const rawQ = String(req.query.q || '').trim();
+    const rawLower = rawQ.toLowerCase();
+    const nq = normalizeSearchText(rawQ);
+    const activeMakers = store.makers.filter((m) => m.approved && !m.suspended);
+    const sampleNames = activeMakers.map((m) => m.workshopName);
+    const directory = activeMakers.map((m) => ({
+      id: m.id,
+      workshopName: m.workshopName,
+      fullName: m.fullName,
+      city: m.city,
+      country: m.country,
+    }));
+
+    if (!nq) {
+      res.json({ makers: [], sampleNames, directory });
       return;
     }
-    const matches = store.makers.filter((m) => {
-      if (!m.approved || m.suspended) return false;
-      return (
-        m.workshopName.toLowerCase().includes(q) ||
-        m.fullName.toLowerCase().includes(q)
-      );
-    });
+
+    const qNoSpace = rawQ.replace(/[\s\-()+]+/g, '').toLowerCase();
+    const qDigits = digitsOnly(rawQ);
+    const tokens = nq.split(' ').filter((tok) => tok.length >= 2);
+
+    const scored = activeMakers
+      .map((m) => {
+        const shop = normalizeSearchText(m.workshopName);
+        const name = normalizeSearchText(m.fullName);
+        const city = normalizeSearchText(m.city);
+        const country = normalizeSearchText(m.country);
+        const addr = normalizeSearchText(m.address);
+        const bio = normalizeSearchText(m.bio);
+        const mEmail = String(m.email || '').trim().toLowerCase();
+        const emailLocal = normalizeSearchText(mEmail.split('@')[0] || '');
+        const pubPhone = m.showPhonePublicly
+          ? String(m.phone || '').replace(/[\s\-()+]+/g, '').toLowerCase()
+          : '';
+        const pubPhoneDigits = m.showPhonePublicly ? digitsOnly(m.phone) : '';
+        const combined = [shop, name, city, country, addr, bio, emailLocal].filter(Boolean).join(' ');
+
+        let score = 0;
+        if (
+          shop === nq ||
+          name === nq ||
+          (mEmail && mEmail === rawLower) ||
+          (qNoSpace.length >= 4 && pubPhone === qNoSpace) ||
+          (qDigits.length >= 9 && pubPhoneDigits && pubPhoneDigits.slice(-9) === qDigits.slice(-9))
+        ) {
+          score = 100;
+        } else if (
+          shop.includes(nq) ||
+          name.includes(nq) ||
+          city.includes(nq) ||
+          (mEmail && rawLower.length >= 3 && mEmail.includes(rawLower)) ||
+          (emailLocal && nq.length >= 3 && emailLocal.includes(nq)) ||
+          (qNoSpace.length >= 4 && pubPhone.includes(qNoSpace)) ||
+          (qDigits.length >= 4 && pubPhoneDigits.includes(qDigits))
+        ) {
+          score = 80;
+        } else if (tokens.length > 0 && tokens.every((tok) => combined.includes(tok))) {
+          score = 60;
+        } else {
+          // Match when user includes extra details alongside maker's name, workshop, or Gmail prefix
+          const identityWords = [...shop.split(' '), ...name.split(' '), emailLocal].filter(
+            (w) => w.length >= 3
+          );
+          const matchedWords = tokens.filter((tok) =>
+            identityWords.some((iw) => iw === tok || (tok.length >= 4 && iw.includes(tok)))
+          );
+          if (matchedWords.length > 0) {
+            score = 40 + matchedWords.length * 10;
+          }
+        }
+        return { maker: m, score };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => publicMakerView(entry.maker));
+
     res.json({
-      makers: matches.map(publicMakerView),
-      sampleNames: store.makers.filter((m) => m.approved && !m.suspended).map((m) => m.workshopName),
+      makers: scored,
+      sampleNames,
+      directory,
     });
   });
 
   app.get('/api/makers/:id', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const maker = store.makers.find((m) => m.id === req.params.id && !m.suspended);
     if (!maker) {
       res.status(404).json({ error: 'Maker not found' });
@@ -1017,6 +1287,7 @@ async function startServer() {
   });
 
   app.get('/api/makers/:id/catalog', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const maker = store.makers.find((m) => m.id === req.params.id && !m.suspended);
     if (!maker) {
       res.status(404).json({ error: 'Maker not found' });
@@ -1064,7 +1335,21 @@ async function startServer() {
       maker.workshopName = workshopName.trim().slice(0, 120);
     if (typeof phone === 'string' && phone.trim()) maker.phone = phone.trim().slice(0, 40);
     if (typeof showPhonePublicly === 'boolean') maker.showPhonePublicly = showPhonePublicly;
-    if (typeof email === 'string') maker.email = email.trim().slice(0, 120);
+    if (typeof email === 'string' && email.trim()) {
+      if (!isValidEmail(email)) {
+        res.status(400).json({ error: 'Valid Gmail address is required.' });
+        return;
+      }
+      const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+      const emailTaken = store.makers.some(
+        (m) => m.id !== maker.id && m.email && m.email.trim().toLowerCase() === cleanEmail
+      );
+      if (emailTaken) {
+        res.status(409).json({ error: 'A workshop with this Gmail already exists.' });
+        return;
+      }
+      maker.email = cleanEmail;
+    }
     if (typeof country === 'string' && country.trim()) maker.country = country.trim().slice(0, 80);
     if (typeof city === 'string' && city.trim()) maker.city = city.trim().slice(0, 80);
     if (typeof address === 'string' && address.trim()) maker.address = address.trim().slice(0, 200);
@@ -1159,6 +1444,7 @@ async function startServer() {
     };
 
     store.products.unshift(product);
+    recordActivity('product_created', maker.workshopName, `${product.name} (${product.price} ${product.currency})`);
     saveStore();
     res.status(201).json({ product });
   });
@@ -1308,6 +1594,7 @@ async function startServer() {
       updatedAt: now,
     };
     store.customDesigns.unshift(design);
+    recordActivity('design_saved', design.customerName || 'Customer', `${design.title} → ${design.makerName}`);
     saveStore();
     res.status(201).json({ design });
   });
@@ -1451,6 +1738,11 @@ async function startServer() {
       read: false,
       createdAt: now,
     });
+    recordActivity(
+      'order_placed',
+      order.customerFullName,
+      `${order.orderNumber} → ${maker.workshopName} (${normalizedItems.length} item)`
+    );
     saveStore();
 
     res.status(201).json({ order });
@@ -1511,6 +1803,7 @@ async function startServer() {
       order.quotationNote = quotationNote.trim().slice(0, 600);
     }
     order.updatedAt = new Date().toISOString();
+    recordActivity('order_updated', order.makerName, `${order.orderNumber} → ${order.status}`);
     saveStore();
     res.json({ order });
   });
@@ -1549,12 +1842,14 @@ async function startServer() {
     maker.reviewCount = makerRevs.length;
     maker.rating =
       Math.round((makerRevs.reduce((s, r) => s + r.rating, 0) / makerRevs.length) * 10) / 10;
+    recordActivity('review_posted', rev.customerName, `${maker.workshopName} (${rev.rating}/5)`);
     saveStore();
     res.status(201).json({ review: rev, rating: maker.rating, reviewCount: maker.reviewCount });
   });
 
   // Admin Endpoints
   app.get('/api/admin/overview', requireAdminAuth, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const customersMap = new Map<string, any>();
     store.customers.forEach((c) => {
       const norm = String(c.phone || '').replace(/\s+/g, '').toLowerCase();
@@ -1587,6 +1882,11 @@ async function startServer() {
       }
     });
 
+    const now = Date.now();
+    const activeSessionsCount = Object.values(store.sessions || {}).filter(
+      (s) => s && typeof s.exp === 'number' && s.exp > now && s.role !== 'maker_gate'
+    ).length;
+
     res.json({
       makers: store.makers,
       products: store.products,
@@ -1594,6 +1894,11 @@ async function startServer() {
       customDesigns: store.customDesigns,
       customers: Array.from(customersMap.values()),
       categories: store.categories,
+      activityLogs: (store.activityLogs || []).slice(0, 100),
+      activeSessionsCount,
+      reviewsCount: store.reviews.length,
+      makerGateConfigured: isMakerGateConfigured(),
+      makerGateUsesEnv: Boolean(process.env.MAKER_ACCESS_CODE?.trim()),
       settings: {
         ...store.settings,
         firebaseConfigured: false,
@@ -1660,8 +1965,15 @@ async function startServer() {
     if (typeof body.platformName === 'string' && body.platformName.trim()) {
       store.settings.platformName = body.platformName.trim().slice(0, 60);
     }
+    if (typeof body.newMakerAccessCode === 'string' && body.newMakerAccessCode.trim()) {
+      if (body.newMakerAccessCode.trim().length < 4) {
+        res.status(400).json({ error: 'Access code must be at least 4 characters.' });
+        return;
+      }
+      store.makerGateCredential = hashPassword(body.newMakerAccessCode.trim());
+    }
     saveStore();
-    res.json({ settings: store.settings });
+    res.json({ settings: store.settings, makerGateConfigured: isMakerGateConfigured() });
   });
 
   // Vite Dev Middleware or Static Prod Serving

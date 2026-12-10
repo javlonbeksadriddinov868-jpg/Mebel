@@ -17,7 +17,6 @@ import {
   ChevronUp,
   Check,
   ArrowLeft,
-  Blocks,
 } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import {
@@ -36,14 +35,11 @@ import {
   MaterialOption,
   PatternCategory,
   PatternOption,
-  WorkbenchPart,
 } from '../types/woodcraft';
 import { computeFurnitureLayout, sanitizeFurnitureConfig } from '../three/furnitureGeometry';
 import type { CameraPreset, FurnitureSceneHandle } from '../three/FurnitureScene';
 import { calculatePriceEstimate, formatMoney } from '../utils/pricing';
 import { TechnicalView2D } from '../components/configurator/TechnicalView2D';
-import { ScratchWorkbench } from '../components/configurator/ScratchWorkbench';
-import { AssembledResult } from '../utils/scratchAssembler';
 import { PatternThumbnail } from '../components/PatternThumbnail';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { api, getOrCreateCustomerKey } from '../services/api';
@@ -78,16 +74,6 @@ export function CustomBuilderPage({
   const [step, setStep] = useState<'select_type' | 'editor'>(
     initialConfig ? 'editor' : 'select_type'
   );
-  const [builderMode, setBuilderMode] = useState<'parametric' | 'scratch'>(
-    initialConfig?.scratchAssembly?.enabled ? 'scratch' : 'parametric'
-  );
-  const [scratchSubView, setScratchSubView] = useState<'board' | 'assembled'>(
-    initialConfig?.scratchAssembly?.assembled ? 'assembled' : 'board'
-  );
-  const [scratchParts, setScratchParts] = useState<WorkbenchPart[]>(
-    () => initialConfig?.scratchAssembly?.parts ?? []
-  );
-  const [scratchNotice, setScratchNotice] = useState(false);
 
   const [config, setConfig] = useState<FurnitureConfig>(
     () => initialConfig ?? FURNITURE_TYPE_SPECS[0].defaultConfig
@@ -146,51 +132,9 @@ export function CustomBuilderPage({
 
   const handleSelectCategory = (catId: FurnitureCategoryId) => {
     const spec = FURNITURE_TYPE_SPECS.find((s) => s.id === catId) ?? FURNITURE_TYPE_SPECS[0];
-    setBuilderMode('parametric');
     setConfig({ ...spec.defaultConfig, scratchAssembly: undefined });
     setDesignTitle(`${t('builder.defaultDesignTitle')} ${t(`categories.${catId}`)}`);
     setStep('editor');
-  };
-
-  const handleOpenScratchMode = () => {
-    setBuilderMode('scratch');
-    setScratchSubView('board');
-    setConfig((prev) => ({
-      ...prev,
-      scratchAssembly: {
-        enabled: true,
-        assembled: scratchParts.length > 0 && Boolean(prev.scratchAssembly?.assembled),
-        parts: scratchParts,
-      },
-    }));
-    setDesignTitle(t('builder.scratch.scratchMode'));
-    setStep('editor');
-  };
-
-  const handleAssembleScratch = (result: AssembledResult) => {
-    setScratchParts(result.parts);
-    setConfig((prev) => ({
-      ...prev,
-      category: result.inferredCategory,
-      widthCm: result.widthCm,
-      heightCm: result.heightCm,
-      depthCm: result.depthCm,
-      compartments: result.compartments,
-      drawersCount: result.drawersCount,
-      shelvesCount: result.shelvesCount,
-      doors: result.doors,
-      doorStyle: result.doors > 0 ? 'hinged' : 'open',
-      scratchAssembly: {
-        enabled: true,
-        assembled: true,
-        parts: result.parts,
-      },
-    }));
-    setDesignTitle(`${t('builder.defaultDesignTitle')} ${t(`categories.${result.inferredCategory}`)}`);
-    setScratchSubView('assembled');
-    setViewMode('3d');
-    setScratchNotice(true);
-    setTimeout(() => setScratchNotice(false), 3200);
   };
 
   const getSummaryStrings = () => {
@@ -299,31 +243,6 @@ export function CustomBuilderPage({
           <p className="mt-2 text-sm text-[#5C5850]">{t('builder.selectTypeDesc')}</p>
         </div>
 
-        {/* Featured Scratch Workbench Card (Noldan yasash — Oppoq maydon) */}
-        <div className="mb-8 bg-white border-2 border-[#A67C52] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#F8F7F3] border border-[#E2DDD3] flex items-center justify-center shrink-0">
-              <Blocks className="w-6 h-6 text-[#A67C52]" />
-            </div>
-            <div>
-              <h2 className="font-sans text-lg font-bold text-[#20201E]">
-                {t('builder.scratch.scratchCardTitle')}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm text-[#5C5850] max-w-2xl leading-relaxed">
-                {t('builder.scratch.scratchCardDesc')}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleOpenScratchMode}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#20201E] hover:bg-[#363632] text-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Blocks className="w-4 h-4 text-[#D8C3A5]" />
-            <span>{t('builder.scratch.startScratchBtn')}</span>
-          </button>
-        </div>
-
         {/* Room Group Filter Bar */}
         <div className="flex flex-wrap items-center gap-2 mb-7">
           {roomGroups.map((grp) => {
@@ -424,107 +343,35 @@ export function CustomBuilderPage({
             <span>{t('builder.changeType')}</span>
           </button>
 
-          {/* Mode Toggle: Parametric vs Scratch White Board */}
-          <div className="flex items-center p-1 bg-[#EEEEEA] rounded-lg">
-            <button
-              type="button"
-              onClick={() => {
-                setBuilderMode('parametric');
-                setConfig((prev) => ({
-                  ...prev,
-                  scratchAssembly: prev.scratchAssembly
-                    ? { ...prev.scratchAssembly, enabled: false }
-                    : undefined,
-                }));
-              }}
-              className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                builderMode === 'parametric' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
-              }`}
-            >
-              {t('builder.scratch.parametricMode')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBuilderMode('scratch');
-                setScratchSubView('board');
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                builderMode === 'scratch' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
-              }`}
-            >
-              <Blocks className="w-3.5 h-3.5 text-[#A67C52]" />
-              <span>{t('builder.scratch.scratchMode')}</span>
-            </button>
-          </div>
-
           <div className="hidden sm:block text-xs text-[#6B675E]">
             {t('builder.buildingFor')}: <strong className="text-[#20201E]">{maker.workshopName}</strong>
           </div>
         </div>
 
-        {/* 3D vs 2D Toggle + Back to White Board */}
+        {/* 3D vs 2D Toggle */}
         <div className="flex items-center gap-2">
-          {builderMode === 'scratch' && scratchSubView === 'assembled' && (
+          <div className="flex items-center p-1 bg-[#EEEEEA] rounded-lg">
             <button
               type="button"
-              onClick={() => setScratchSubView('board')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#F8F7F3] hover:bg-[#D8C3A5]/40 border border-[#A67C52] text-[#20201E] rounded-lg cursor-pointer"
+              onClick={() => setViewMode('3d')}
+              className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                viewMode === '3d' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
+              }`}
             >
-              <Blocks className="w-3.5 h-3.5 text-[#A67C52]" />
-              <span>{t('builder.scratch.backToBoard')}</span>
+              {t('builder.view3D')}
             </button>
-          )}
-          {(builderMode === 'parametric' || scratchSubView === 'assembled') && (
-            <div className="flex items-center p-1 bg-[#EEEEEA] rounded-lg">
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  viewMode === '3d' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
-                }`}
-              >
-                {t('builder.view3D')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('2d')}
-                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  viewMode === '2d' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
-                }`}
-              >
-                {t('builder.view2D')}
-              </button>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setViewMode('2d')}
+              className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                viewMode === '2d' ? 'bg-white text-[#20201E] shadow-sm' : 'text-[#5C5850]'
+              }`}
+            >
+              {t('builder.view2D')}
+            </button>
+          </div>
         </div>
       </div>
-
-      {scratchNotice && (
-        <div className="bg-[#D8C3A5]/45 border-b border-[#A67C52]/30 px-4 py-2 text-center text-xs font-semibold text-[#20201E]">
-          {t('builder.scratch.assembledReady')}
-        </div>
-      )}
-
-      {builderMode === 'scratch' && scratchSubView === 'board' ? (
-        <ScratchWorkbench
-          parts={scratchParts}
-          materials={availableMaterials}
-          onChangeParts={(nextParts) => {
-            setScratchParts(nextParts);
-            setConfig((prev) => ({
-              ...prev,
-              scratchAssembly: {
-                enabled: true,
-                assembled: false,
-                parts: nextParts,
-              },
-            }));
-          }}
-          onAssemble={handleAssembleScratch}
-        />
-      ) : (
-      <>
       {/* Main 3-Column Editor Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
         {/* CENTER VIEWPORT (First on mobile, Center on desktop) */}
@@ -1608,8 +1455,6 @@ export function CustomBuilderPage({
           <span>{addedNotice ? t('storefront.addedToCart') : t('builder.addToCart')}</span>
         </button>
       </div>
-      </>
-      )}
     </div>
   );
 }

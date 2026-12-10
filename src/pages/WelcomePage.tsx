@@ -108,14 +108,14 @@ export function WelcomePage({
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-[#6B675E]">
           <span>WOODCRAFT · {t('brand.tagline')}</span>
           <div className="flex items-center gap-3">
-            <span>{t('brand.subTagline')}</span>
+            <span className="hidden sm:inline">{t('brand.subTagline')}</span>
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              aria-label="Owner Access"
-              className="p-1 text-[#B8B2A6] hover:text-[#6B675E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-[#E2DDD3] hover:border-[#A67C52] text-[#5C5850] hover:text-[#20201E] rounded-lg transition-colors cursor-pointer"
             >
-              <Lock className="w-3 h-3" />
+              <Lock className="w-3.5 h-3.5 text-[#A67C52]" />
+              <span>{t('nav.admin')}</span>
             </button>
           </div>
         </div>

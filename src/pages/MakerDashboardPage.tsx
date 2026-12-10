@@ -127,6 +127,12 @@ export function MakerDashboardPage({
   const [profForm, setProfForm] = useState(maker);
   const [pricingForm, setPricingForm] = useState(maker.pricingRules);
   const [settingsSaved, setSettingsSaved] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
+  useEffect(() => {
+    setProfForm(maker);
+    setPricingForm(maker.pricingRules);
+  }, [maker]);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -330,16 +336,23 @@ export function MakerDashboardPage({
   };
 
   const handleSaveProfileOrSettings = async () => {
+    setProfileError('');
+    const trimmedEmail = (profForm.email || '').trim().toLowerCase();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setProfileError(t('makerAuth.invalidEmail'));
+      return;
+    }
     try {
       const res = await api.updateMakerMe({
         ...profForm,
+        email: trimmedEmail,
         pricingRules: pricingForm,
       });
       onMakerUpdated(res.maker);
       setSettingsSaved(true);
       setTimeout(() => setSettingsSaved(false), 2000);
-    } catch {
-      // ignore
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : t('common.error'));
     }
   };
 
@@ -1174,6 +1187,17 @@ export function MakerDashboardPage({
                       />
                     </div>
                     <div>
+                      <label className="block text-xs font-medium mb-1">{t('makerAuth.emailRequired')}</label>
+                      <input
+                        type="email"
+                        inputMode="email"
+                        value={profForm.email || ''}
+                        onChange={(e) => setProfForm({ ...profForm, email: e.target.value })}
+                        placeholder="example@gmail.com"
+                        className="w-full px-3.5 py-2 text-sm bg-[#F8F7F3] border border-[#E2DDD3] rounded-xl"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-xs font-medium mb-1">{t('makerAuth.city')}</label>
                       <input
                         type="text"
@@ -1182,15 +1206,15 @@ export function MakerDashboardPage({
                         className="w-full px-3.5 py-2 text-sm bg-[#F8F7F3] border border-[#E2DDD3] rounded-xl"
                       />
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">{t('makerAuth.address')}</label>
-                    <input
-                      type="text"
-                      value={profForm.address}
-                      onChange={(e) => setProfForm({ ...profForm, address: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm bg-[#F8F7F3] border border-[#E2DDD3] rounded-xl"
-                    />
+                    <div>
+                      <label className="block text-xs font-medium mb-1">{t('makerAuth.address')}</label>
+                      <input
+                        type="text"
+                        value={profForm.address}
+                        onChange={(e) => setProfForm({ ...profForm, address: e.target.value })}
+                        className="w-full px-3.5 py-2 text-sm bg-[#F8F7F3] border border-[#E2DDD3] rounded-xl"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-medium mb-1">Workshop Bio</label>
@@ -1212,6 +1236,12 @@ export function MakerDashboardPage({
                     />
                     <span>{t('dashboard.settings.showPhone')}</span>
                   </label>
+                  {profileError && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{profileError}</span>
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={handleSaveProfileOrSettings}

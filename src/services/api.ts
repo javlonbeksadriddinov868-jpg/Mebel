@@ -14,6 +14,7 @@ import {
 
 // Tokens held strictly in memory (never localStorage); persistent sessions rely on HttpOnly cookies
 let makerBearerToken: string | null = null;
+let makerGateToken: string | null = null;
 let customerBearerToken: string | null = null;
 let adminBearerToken: string | null = null;
 
@@ -23,6 +24,14 @@ export function setMakerToken(token: string | null) {
 
 export function getMakerToken(): string | null {
   return makerBearerToken;
+}
+
+export function setMakerGateToken(token: string | null) {
+  makerGateToken = token;
+}
+
+export function getMakerGateToken(): string | null {
+  return makerGateToken;
 }
 
 export function setCustomerToken(token: string | null) {
@@ -120,10 +129,27 @@ export const api = {
   health: () =>
     apiFetch<{ status: string; firebaseConnected: boolean; storageMode: string }>('/api/health'),
 
+  getMakerGateStatus: () =>
+    apiFetch<{ configured: boolean; usesEnv: boolean; unlocked: boolean }>(
+      '/api/auth/maker/gate-status'
+    ),
+
+  claimMakerGate: (passcode: string) =>
+    apiFetch<{ gateToken: string }>('/api/auth/maker/claim-gate', {
+      method: 'POST',
+      body: JSON.stringify({ passcode }),
+    }),
+
+  verifyMakerGate: (passcode: string) =>
+    apiFetch<{ gateToken: string }>('/api/auth/maker/verify-gate', {
+      method: 'POST',
+      body: JSON.stringify({ passcode }),
+    }),
+
   registerMaker: (payload: {
     fullName: string;
     phone: string;
-    email?: string;
+    email: string;
     workshopName: string;
     country: string;
     city: string;
@@ -133,6 +159,7 @@ export const api = {
   }) =>
     apiFetch<{ token: string; maker: Maker }>('/api/auth/maker/register', {
       method: 'POST',
+      headers: makerGateToken ? { 'X-Maker-Gate': makerGateToken } : undefined,
       body: JSON.stringify(payload),
     }),
 
@@ -194,9 +221,17 @@ export const api = {
     ),
 
   searchMakers: (query: string) =>
-    apiFetch<{ makers: Maker[]; sampleNames: string[] }>(
-      `/api/makers/search?q=${encodeURIComponent(query)}`
-    ),
+    apiFetch<{
+      makers: Maker[];
+      sampleNames: string[];
+      directory?: {
+        id: string;
+        workshopName: string;
+        fullName: string;
+        city: string;
+        country: string;
+      }[];
+    }>(`/api/makers/search?q=${encodeURIComponent(query)}`),
 
   getMakerCatalog: (makerId: string) =>
     apiFetch<{
@@ -347,6 +382,17 @@ export const api = {
         lastOrderAt: string;
       }[];
       categories: { id: string; enabled: boolean }[];
+      activityLogs?: {
+        id: string;
+        type: string;
+        actor: string;
+        detail: string;
+        createdAt: string;
+      }[];
+      activeSessionsCount?: number;
+      reviewsCount?: number;
+      makerGateConfigured?: boolean;
+      makerGateUsesEnv?: boolean;
       settings: PlatformSettings;
     }>('/api/admin/overview', {}, 'admin'),
 
@@ -371,8 +417,8 @@ export const api = {
       'admin'
     ),
 
-  adminUpdateSettings: (settings: Partial<PlatformSettings>) =>
-    apiFetch<{ settings: PlatformSettings }>(
+  adminUpdateSettings: (settings: Partial<PlatformSettings> & { newMakerAccessCode?: string }) =>
+    apiFetch<{ settings: PlatformSettings; makerGateConfigured?: boolean }>(
       '/api/admin/settings',
       { method: 'PATCH', body: JSON.stringify(settings) },
       'admin'

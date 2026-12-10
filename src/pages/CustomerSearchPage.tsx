@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Star, ArrowRight, AlertCircle } from 'lucide-react';
+import { Search, MapPin, Star, ArrowRight, AlertCircle, Hammer } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { api } from '../services/api';
 import { Maker } from '../types/woodcraft';
@@ -7,22 +7,45 @@ import { ImageWithFallback } from '../components/ImageWithFallback';
 
 interface CustomerSearchPageProps {
   onSelectMaker: (maker: Maker) => void;
+  onOpenMakerAuth?: (prefill?: string) => void;
 }
 
-export function CustomerSearchPage({ onSelectMaker }: CustomerSearchPageProps) {
+export function CustomerSearchPage({ onSelectMaker, onOpenMakerAuth }: CustomerSearchPageProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Maker[]>([]);
   const [sampleNames, setSampleNames] = useState<string[]>([]);
+  const [directory, setDirectory] = useState<
+    { id: string; workshopName: string; fullName: string; city: string; country: string }[]
+  >([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api
-      .searchMakers('')
-      .then((res) => setSampleNames(res.sampleNames))
-      .catch(() => {});
+    const refreshSamples = () => {
+      api
+        .searchMakers('')
+        .then((res) => {
+          setSampleNames(res.sampleNames);
+          if (Array.isArray(res.directory)) {
+            setDirectory(res.directory);
+          }
+        })
+        .catch(() => {});
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refreshSamples();
+    };
+    refreshSamples();
+    const interval = window.setInterval(refreshSamples, 5000);
+    window.addEventListener('focus', refreshSamples);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshSamples);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   const runSearch = async (searchText: string) => {
@@ -38,6 +61,9 @@ export function CustomerSearchPage({ onSelectMaker }: CustomerSearchPageProps) {
       const res = await api.searchMakers(trimmed);
       setResults(res.makers);
       setSampleNames(res.sampleNames);
+      if (Array.isArray(res.directory)) {
+        setDirectory(res.directory);
+      }
       setSearched(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('common.error'));
@@ -45,6 +71,35 @@ export function CustomerSearchPage({ onSelectMaker }: CustomerSearchPageProps) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setResults([]);
+      setSearched(false);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      api
+        .searchMakers(trimmed)
+        .then((res) => {
+          if (!active) return;
+          setResults(res.makers);
+          setSampleNames(res.sampleNames);
+          if (Array.isArray(res.directory)) {
+            setDirectory(res.directory);
+          }
+          setSearched(true);
+          setError('');
+        })
+        .catch(() => {});
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,22 +142,50 @@ export function CustomerSearchPage({ onSelectMaker }: CustomerSearchPageProps) {
           </button>
         </div>
 
-        {sampleNames.length > 0 && (
+        {(directory.length > 0 || sampleNames.length > 0) && (
           <div className="mt-4 pt-4 border-t border-[#EEEEEA] flex flex-wrap items-center gap-2 text-xs text-[#6B675E]">
             <span>{t('customerEntry.trySamples')}</span>
-            {sampleNames.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => {
-                  setQuery(name);
-                  runSearch(name);
-                }}
-                className="px-2.5 py-1 bg-[#F8F7F3] hover:bg-[#D8C3A5]/40 text-[#20201E] rounded-lg border border-[#E2DDD3] transition-colors cursor-pointer"
-              >
-                {name}
-              </button>
-            ))}
+            {directory.length > 0
+              ? directory.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setQuery(item.workshopName);
+                      runSearch(item.workshopName);
+                    }}
+                    className="px-2.5 py-1 bg-[#F8F7F3] hover:bg-[#D8C3A5]/40 text-[#20201E] rounded-lg border border-[#E2DDD3] transition-colors cursor-pointer"
+                  >
+                    {item.workshopName}
+                    {item.city ? ` · ${item.city}` : ''}
+                  </button>
+                ))
+              : sampleNames.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => {
+                      setQuery(name);
+                      runSearch(name);
+                    }}
+                    className="px-2.5 py-1 bg-[#F8F7F3] hover:bg-[#D8C3A5]/40 text-[#20201E] rounded-lg border border-[#E2DDD3] transition-colors cursor-pointer"
+                  >
+                    {name}
+                  </button>
+                ))}
+          </div>
+        )}
+        {onOpenMakerAuth && (
+          <div className="mt-4 pt-4 border-t border-[#EEEEEA] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-[#6B675E]">{t('customerEntry.areYouMaker')}</span>
+            <button
+              type="button"
+              onClick={() => onOpenMakerAuth(query.trim() || undefined)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 font-semibold text-[#20201E] bg-[#EEEEEA] hover:bg-[#D8C3A5]/50 rounded-lg transition-colors cursor-pointer"
+            >
+              <Hammer className="w-3.5 h-3.5 text-[#A67C52]" />
+              <span>{t('customerEntry.openMakerAccount')}</span>
+            </button>
           </div>
         )}
       </form>
@@ -122,6 +205,19 @@ export function CustomerSearchPage({ onSelectMaker }: CustomerSearchPageProps) {
           <p className="mt-2 text-sm text-[#6B675E] max-w-md mx-auto">
             {t('customerEntry.notFoundDesc')}
           </p>
+          {onOpenMakerAuth && (
+            <div className="mt-5 pt-5 border-t border-[#EEEEEA] max-w-md mx-auto">
+              <p className="text-xs text-[#5C5850] mb-3">{t('customerEntry.createMakerHint')}</p>
+              <button
+                type="button"
+                onClick={() => onOpenMakerAuth(query.trim() || undefined)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#20201E] hover:bg-[#363632] text-white rounded-xl transition-colors cursor-pointer"
+              >
+                <Hammer className="w-4 h-4 text-[#D8C3A5]" />
+                <span>{t('customerEntry.openMakerAccount')}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -616,5 +616,20 @@
     "requireMakerApproval": false,
     "allowCustomMaterialRequests": true
   },
-  "sessions": {}
+  "sessions": {
+    "a00a0d0754d025113de7296d520896c9a68ecc8a3e85628c4114198517cc56d0": {
+      "sub": "maker_karimov_demo",
+      "role": "maker",
+      "exp": 1799072848052,
+      "createdAt": "2026-12-05T14:27:28.052Z"
+    },
+    "a27148755d067fc827d9e1df7d27a7fcbf976d47a255bc4b22ac9c41c7b32332": {
+      "sub": "maker_karimov_demo",
+      "role": "maker",
+      "exp": 1799072848118,
+      "createdAt": "2026-12-05T14:27:28.118Z"
+    }
+  },
+  "activityLogs": [],
+  "makerGateCredential": null
 }
